@@ -1,4 +1,4 @@
-// Activhome Area Card - v0.1.7
+// Activhome Area Card - v0.1.8
 // No build, no dependency.
 //
 // Type: custom:activhome-area-card
@@ -430,25 +430,27 @@ class ActivhomeAreaCard extends HTMLElement {
         }
 
         .indicator {
-          width: 24px;
-          height: 24px;
+          width: 22px;
+          height: 22px;
           display: grid;
           place-items: center;
+          line-height: 0;
           flex: 0 0 auto;
           pointer-events: none;
         }
 
         .indicator ha-icon {
-          width: 24px;
-          height: 24px;
-          --mdc-icon-size: 24px;
+          width: 22px;
+          height: 22px;
+          display: block;
+          --mdc-icon-size: 22px;
           color: var(--state-icon-active-color, var(--amber-color, #ffc107));
           pointer-events: none;
         }
 
         .storeIcon {
-          width: 24px;
-          height: 24px;
+          width: 22px;
+          height: 22px;
           display: block;
           object-fit: contain;
           pointer-events: none;
@@ -706,7 +708,7 @@ window.customCards.push({
 });
 
 console.info(
-  "%c ACTIVHOME %c Area Card v0.1.7 ",
+  "%c ACTIVHOME %c Area Card v0.1.8 ",
   "background:#ffc107;color:#111;font-weight:bold;padding:2px 5px;border-radius:3px 0 0 3px;",
   "background:#222;color:#fff;padding:2px 5px;border-radius:0 3px 3px 0;"
 );
