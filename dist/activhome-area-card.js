@@ -1,4 +1,4 @@
-// Activhome Area Card - v0.1.3
+// Activhome Area Card - v0.1.4
 // No build, no dependency.
 //
 // Type: custom:activhome-area-card
@@ -330,6 +330,8 @@ class ActivhomeAreaCard extends HTMLElement {
           display: flex;
           flex-direction: column;
           justify-content: space-between;
+          height: 100%;
+          min-height: 0;
           overflow: hidden;
           cursor: ${interactive ? "pointer" : "default"};
           -webkit-tap-highlight-color: transparent;
@@ -343,7 +345,8 @@ class ActivhomeAreaCard extends HTMLElement {
         .header {
           position: relative;
           z-index: 1;
-          flex: 1;
+          flex: 1 1 auto;
+          min-height: 0;
           overflow: hidden;
           border-radius: var(--ha-card-border-radius, var(--ha-border-radius-lg));
           border-end-end-radius: 0;
@@ -353,7 +356,7 @@ class ActivhomeAreaCard extends HTMLElement {
         .picture {
           position: relative;
           width: 100%;
-          aspect-ratio: 16 / 9;
+          height: 100%;
           overflow: hidden;
           background: var(--secondary-background-color);
         }
@@ -374,6 +377,7 @@ class ActivhomeAreaCard extends HTMLElement {
         }
 
         .infoRow {
+          flex: 0 0 auto;
           min-height: 72px;
           display: grid;
           grid-template-columns: minmax(0, 1fr) auto;
@@ -415,7 +419,9 @@ class ActivhomeAreaCard extends HTMLElement {
         .indicators {
           display: flex;
           align-items: center;
+          align-self: start;
           justify-content: flex-end;
+          margin-top: -4px;
           gap: var(--ha-space-3, 12px);
           min-width: 0;
           pointer-events: none;
@@ -699,7 +705,7 @@ window.customCards.push({
 });
 
 console.info(
-  "%c ACTIVHOME %c Area Card v0.1.3 ",
+  "%c ACTIVHOME %c Area Card v0.1.4 ",
   "background:#ffc107;color:#111;font-weight:bold;padding:2px 5px;border-radius:3px 0 0 3px;",
   "background:#222;color:#fff;padding:2px 5px;border-radius:0 3px 3px 0;"
 );
