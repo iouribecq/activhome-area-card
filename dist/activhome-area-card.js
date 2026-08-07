@@ -1,4 +1,4 @@
-// Activhome Area Card - v0.1.2
+// Activhome Area Card - v0.1.3
 // No build, no dependency.
 //
 // Type: custom:activhome-area-card
@@ -614,7 +614,7 @@ class ActivhomeAreaCardEditor extends HTMLElement {
       },
       {
         name: "navigation_path",
-        selector: { text: {} },
+        selector: { navigation: {} },
       },
       {
         name: "lights",
@@ -699,7 +699,7 @@ window.customCards.push({
 });
 
 console.info(
-  "%c ACTIVHOME %c Area Card v0.1.2 ",
+  "%c ACTIVHOME %c Area Card v0.1.3 ",
   "background:#ffc107;color:#111;font-weight:bold;padding:2px 5px;border-radius:3px 0 0 3px;",
   "background:#222;color:#fff;padding:2px 5px;border-radius:0 3px 3px 0;"
 );
