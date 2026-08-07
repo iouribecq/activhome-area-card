@@ -1,4 +1,4 @@
-// Activhome Area Card - v0.1.1
+// Activhome Area Card - v0.1.2
 // No build, no dependency.
 //
 // Type: custom:activhome-area-card
@@ -11,6 +11,7 @@
 // - Light and cover icons are status indicators only, never interactive.
 
 const AH_AREA_TAG = "activhome-area-card";
+const AH_AREA_EDITOR_TAG = "activhome-area-card-editor";
 const AH_STORE_ICON = "/local/community/activhome-icons/icons/store_0.svg?v=1";
 const AH_DOT = " • ";
 
@@ -88,9 +89,11 @@ class ActivhomeAreaCard extends HTMLElement {
     this._onCardKeyDown = this._onCardKeyDown.bind(this);
   }
 
-  static getStubConfig() {
+  static getStubConfig(hass) {
+    const firstArea = Object.values(hass?.areas || {})[0];
+
     return {
-      area: "",
+      area: firstArea?.area_id || "",
       navigation_path: "",
       include: {
         lights: [],
@@ -101,20 +104,25 @@ class ActivhomeAreaCard extends HTMLElement {
     };
   }
 
+  static getConfigElement() {
+    return document.createElement(AH_AREA_EDITOR_TAG);
+  }
+
   setConfig(config) {
-    if (!config?.area) {
-      throw new Error("Activhome Area Card: 'area' est obligatoire.");
+    if (!config || typeof config !== "object") {
+      throw new Error("Activhome Area Card: configuration invalide.");
     }
 
-    if (!config?.include || typeof config.include !== "object") {
-      throw new Error("Activhome Area Card: 'include' est obligatoire.");
-    }
+    const includeConfig =
+      config.include && typeof config.include === "object"
+        ? config.include
+        : {};
 
     const include = {
-      lights: ahArray(config.include.lights),
-      covers: ahArray(config.include.covers),
-      temperature: ahArray(config.include.temperature),
-      humidity: ahArray(config.include.humidity),
+      lights: ahArray(includeConfig.lights),
+      covers: ahArray(includeConfig.covers),
+      temperature: ahArray(includeConfig.temperature),
+      humidity: ahArray(includeConfig.humidity),
     };
 
     const wrongLights = include.lights.filter((id) => ahDomain(id) !== "light");
@@ -161,7 +169,8 @@ class ActivhomeAreaCard extends HTMLElement {
   }
 
   _getArea() {
-    return this._hass?.areas?.[this._config?.area];
+    if (!this._config?.area) return undefined;
+    return this._hass?.areas?.[this._config.area];
   }
 
   _isLightActive() {
@@ -286,12 +295,19 @@ class ActivhomeAreaCard extends HTMLElement {
     const area = this._getArea();
 
     if (!area) {
+      const message = this._config.area
+        ? `Zone introuvable : ${ahEscapeHtml(this._config.area)}`
+        : "Sélectionne une pièce dans l’éditeur visuel.";
+
       this.shadowRoot.innerHTML = `
         <ha-card>
-          <div class="warning">Zone introuvable : ${ahEscapeHtml(this._config.area)}</div>
+          <div class="warning">${message}</div>
         </ha-card>
         <style>
-          .warning { padding: 16px; color: var(--error-color); }
+          .warning {
+            padding: 16px;
+            color: var(--secondary-text-color);
+          }
         </style>
       `;
       return;
@@ -483,6 +499,196 @@ if (!customElements.get(AH_AREA_TAG)) {
   customElements.define(AH_AREA_TAG, ActivhomeAreaCard);
 }
 
+class ActivhomeAreaCardEditor extends HTMLElement {
+  constructor() {
+    super();
+    this._hass = null;
+    this._config = {};
+    this._form = null;
+    this._onValueChanged = this._onValueChanged.bind(this);
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  setConfig(config) {
+    const include = config?.include || {};
+
+    this._config = {
+      ...(config || {}),
+      type: `custom:${AH_AREA_TAG}`,
+      include: {
+        lights: ahArray(include.lights),
+        covers: ahArray(include.covers),
+        temperature: ahArray(include.temperature),
+        humidity: ahArray(include.humidity),
+      },
+    };
+
+    this._render();
+  }
+
+  _onValueChanged(event) {
+    event.stopPropagation();
+
+    const value = event.detail?.value || {};
+    const nextConfig = {
+      ...this._config,
+      type: `custom:${AH_AREA_TAG}`,
+      area: value.area || "",
+      navigation_path: value.navigation_path || "",
+      include: {
+        lights: ahArray(value.lights),
+        covers: ahArray(value.covers),
+        temperature: ahArray(value.temperature),
+        humidity: ahArray(value.humidity),
+      },
+    };
+
+    if (!nextConfig.navigation_path) {
+      delete nextConfig.navigation_path;
+    }
+
+    this._config = nextConfig;
+
+    this.dispatchEvent(
+      new CustomEvent("config-changed", {
+        detail: { config: nextConfig },
+        bubbles: true,
+        composed: true,
+      })
+    );
+  }
+
+  _render() {
+    if (!this._hass) return;
+
+    if (!this._form) {
+      this.innerHTML = `
+        <style>
+          :host {
+            display: block;
+            width: 100%;
+          }
+
+          .editor {
+            display: block;
+            width: 100%;
+            padding: 4px 0 12px;
+            box-sizing: border-box;
+          }
+
+          .help {
+            margin: 0 0 12px;
+            color: var(--secondary-text-color);
+            font-size: 12px;
+            line-height: 1.4;
+          }
+
+          ha-form {
+            display: block;
+            width: 100%;
+          }
+        </style>
+
+        <div class="editor">
+          <div class="help">
+            Seules les entités explicitement sélectionnées ci-dessous sont utilisées par la carte.
+          </div>
+          <ha-form></ha-form>
+        </div>
+      `;
+
+      this._form = this.querySelector("ha-form");
+      this._form.addEventListener("value-changed", this._onValueChanged);
+    }
+
+    this._form.hass = this._hass;
+    this._form.schema = [
+      {
+        name: "area",
+        required: true,
+        selector: { area: {} },
+      },
+      {
+        name: "navigation_path",
+        selector: { text: {} },
+      },
+      {
+        name: "lights",
+        selector: {
+          entity: {
+            multiple: true,
+            filter: { domain: "light" },
+          },
+        },
+      },
+      {
+        name: "covers",
+        selector: {
+          entity: {
+            multiple: true,
+            filter: { domain: "cover" },
+          },
+        },
+      },
+      {
+        name: "temperature",
+        selector: {
+          entity: {
+            multiple: true,
+            filter: { domain: "sensor", device_class: "temperature" },
+          },
+        },
+      },
+      {
+        name: "humidity",
+        selector: {
+          entity: {
+            multiple: true,
+            filter: { domain: "sensor", device_class: "humidity" },
+          },
+        },
+      },
+    ];
+
+    this._form.data = {
+      area: this._config.area || "",
+      navigation_path: this._config.navigation_path || "",
+      lights: ahArray(this._config.include?.lights),
+      covers: ahArray(this._config.include?.covers),
+      temperature: ahArray(this._config.include?.temperature),
+      humidity: ahArray(this._config.include?.humidity),
+    };
+
+    this._form.computeLabel = (schema) => {
+      switch (schema.name) {
+        case "area":
+          return "Pièce";
+        case "navigation_path":
+          return "Chemin de navigation";
+        case "lights":
+          return "Lumières";
+        case "covers":
+          return "Stores";
+        case "temperature":
+          return "Température";
+        case "humidity":
+          return "Humidité";
+        default:
+          return schema.name;
+      }
+    };
+  }
+}
+
+if (!customElements.get(AH_AREA_EDITOR_TAG)) {
+  customElements.define(AH_AREA_EDITOR_TAG, ActivhomeAreaCardEditor);
+}
+
+
 window.customCards = window.customCards || [];
 window.customCards.push({
   type: AH_AREA_TAG,
@@ -493,7 +699,7 @@ window.customCards.push({
 });
 
 console.info(
-  "%c ACTIVHOME %c Area Card v0.1.1 ",
+  "%c ACTIVHOME %c Area Card v0.1.2 ",
   "background:#ffc107;color:#111;font-weight:bold;padding:2px 5px;border-radius:3px 0 0 3px;",
   "background:#222;color:#fff;padding:2px 5px;border-radius:0 3px 3px 0;"
 );
