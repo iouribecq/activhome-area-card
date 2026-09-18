@@ -1,4 +1,8 @@
-// Activhome Area Card - v0.1.8
+// Activhome Area Card - v0.1.9
+//
+// CHANGELOG v0.1.9:
+// - FIX NAVIGATION: navigation delegated to Home Assistant via hass-action.
+// - FIX NAVIGATION: removed direct browser history navigation to preserve subview history and native Back behavior.
 // No build, no dependency.
 //
 // Type: custom:activhome-area-card
@@ -39,10 +43,17 @@ function ahFireEvent(node, type, detail = {}) {
   );
 }
 
-function ahNavigate(path) {
-  if (!path) return;
-  history.pushState(null, "", path);
-  ahFireEvent(window, "location-changed", { replace: false });
+function ahNavigate(node, path) {
+  if (!node || !path) return;
+  ahFireEvent(node, "hass-action", {
+    config: {
+      tap_action: {
+        action: "navigate",
+        navigation_path: path,
+      },
+    },
+    action: "tap",
+  });
 }
 
 function ahDomain(entityId) {
@@ -244,7 +255,7 @@ class ActivhomeAreaCard extends HTMLElement {
   _onCardClick(event) {
     if (event.defaultPrevented) return;
     const path = this._navigationPath();
-    if (path) ahNavigate(path);
+    if (path) ahNavigate(this, path);
   }
 
   _onCardKeyDown(event) {
@@ -708,7 +719,7 @@ window.customCards.push({
 });
 
 console.info(
-  "%c ACTIVHOME %c Area Card v0.1.8 ",
+  "%c ACTIVHOME %c Area Card v0.1.9 ",
   "background:#ffc107;color:#111;font-weight:bold;padding:2px 5px;border-radius:3px 0 0 3px;",
   "background:#222;color:#fff;padding:2px 5px;border-radius:0 3px 3px 0;"
 );
