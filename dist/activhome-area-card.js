@@ -1,4 +1,8 @@
-// Activhome Area Card - v0.1.9
+// Activhome Area Card - v0.1.10
+//
+// CHANGELOG v0.1.10:
+// - CORRECTIF INSTALLATION: hacs.json était vide ; les versions récentes de HACS
+//   refusent la mise à jour (« missing the hacs.json file »). Code de la carte inchangé.
 //
 // CHANGELOG v0.1.9:
 // - FIX NAVIGATION: navigation delegated to Home Assistant via hass-action.
